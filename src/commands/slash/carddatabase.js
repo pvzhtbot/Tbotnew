@@ -34,7 +34,7 @@ module.exports = {
         .addChoices(
           { name: "Guardian", value: "guardian" },
           { name: "Kabloom", value: "kabloom" },
-          { name: "Megagrow", value: "megagrow" },
+          { name: "Mega-Grow", value: "mega-grow" },
           { name: "Smarty", value: "smarty" },
           { name: "Solar", value: "solar" },
           { name: "Beastly", value: "beastly" },
