@@ -20,7 +20,7 @@ const heroes = {
     "Electric Boogaloo",
     "Professor Brainstorm",
     "Zmech",
-    "Huge Giganticus",
+    "Huge-Gigantacus",
     "The Smash",
     "Rustbolt",
     "Brain Freeze",

@@ -58,7 +58,7 @@ module.exports = {
           { name: "Brain Freeze", value: "1100170721994477668" },
           { name: "Electric Boogaloo", value: "1100171042380578857" },
           { name: "Super Brainz", value: "1100170925208502282" },
-          { name: "Huge Gigantacus", value: "1100170925208502282" },
+          { name: "Huge-Gigantacus", value: "1100170925208502282" },
           { name: "Impfinity", value: "1100170791594762260" },
           { name: "Immorticia", value: "1100171253790285904" },
           { name: "Neptuna", value: "1100170647050649620" },
@@ -187,7 +187,7 @@ module.exports = {
     const heroDeckMap = {
       "1100172143603482786": "Captain Combustible",
       "1100171601045106819": "Chompzilla",
-      1100171558263193700: "Citron/BC",
+      "1100171558263193700": "Citron/BC",
       "1100171819148906628": "Grass Knuckles",
       "1100172254983241820": "Green Shadow",
       "1100171997167747172": "Night Cap",

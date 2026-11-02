@@ -45,7 +45,7 @@ const HERO_NAMES = new Set([
   "wall knight",
   "brain freeze",
   "electric boogaloo",
-  "huge gigantacus",
+  "Huge-Gigantacus",
   "super brainz",
   "impfinity",
   "immorticia",
@@ -310,7 +310,7 @@ function buildHeroFactionMap(cards) {
 
     "Electric Boogaloo": [cards.beastly, cards.crazy],
 
-    "Huge Gigantacus/SB": [cards.sneaky, cards.brainy],
+    "Huge-Gigantacus/SB": [cards.sneaky, cards.brainy],
 
     Impfinity: [cards.sneaky, cards.crazy],
 
@@ -554,8 +554,8 @@ module.exports = {
             value: "Electric Boogaloo",
           },
           {
-            name: "Huge Gigantacus/SB",
-            value: "Huge Gigantacus/SB",
+            name: "Huge-Gigantacus/SB",
+            value: "Huge-Gigantacus/SB",
           },
           {
             name: "Impfinity",

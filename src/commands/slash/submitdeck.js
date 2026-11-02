@@ -47,7 +47,7 @@ module.exports = {
         {name: "Wall Knight", value: "1100171712391295006"}, 
         {name: "Brain Freeze", value: "1100170721994477668"}, 
         {name: "Electric Boogaloo", value: "1100171042380578857"},
-        {name: "Huge Giganticus/SB", value: "1100170925208502282"},
+        {name: "Huge-Gigantacus/SB", value: "1100170925208502282"},
         {name: "Impfinity", value: "1100170791594762260"}, 
         {name: "Immorticia", value: "1100171253790285904"}, 
         {name: "Neptuna", value: "1100170647050649620"}, 
