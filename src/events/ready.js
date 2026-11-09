@@ -1,3 +1,4 @@
+
 const { Events, ActivityType } = require("discord.js");
 const {
   startDeckSuggestionWatcher,
@@ -11,16 +12,18 @@ module.exports = {
 
   async run(client) {
     const db = require("../../index.js");
+
     client.deckData = [];
     client.statusData = [];
+    client.tourneyData = [];
+
     await updateDeckData(client, db);
     await updateStatusData(client, db);
-    await startDeckSuggestionWatcher(client);
-    console.log(`Tbot is in ${client.guilds.cache.size} servers`);
+    await updateTourneyData(client, db);
 
-    const totalMembers = client.guilds.cache
-      .map((guild) => guild.memberCount)
-      .reduce((a, b) => a + b, 0);
+    await startDeckSuggestionWatcher(client);
+
+    console.log(`Tbot is in ${client.guilds.cache.size} servers`);
 
     client.user.setStatus("dnd");
 
@@ -29,18 +32,9 @@ module.exports = {
     console.log(
       `${client.statusData.length} custom statuses loaded from database`,
     );
-
-    const tourneys = [
-      "Floral Federation",
-      "PVZHTWJIZ",
-      "Budget",
-      "Gimmick",
-      "Jupiter",
-      "Martin Den",
-      "PVZH Revived",
-      "Quicksand",
-      "Elo",
-    ];
+    console.log(
+      `${client.tourneyData.length} tournaments loaded from database`,
+    );
 
     const youtubers = [
       "FryEmUp",
@@ -68,43 +62,42 @@ module.exports = {
       "SurferZombieFan",
     ];
 
-    setInterval(async () => {
-      await updateStatusData(client, db);
-    }, 1800000);
+    const rotateStatus = () => {
+      const randomYoutuber =
+        youtubers[getSecureRandomIndex(youtubers.length)];
 
-
-    setInterval(async () => {
-      await updateDeckData(client, db);
-    }, 3600000);
-
-
-    setInterval(() => {
-      const randomYoutubers = youtubers[getSecureRandomIndex(youtubers.length)];
-
-      const randomTourney = tourneys[getSecureRandomIndex(tourneys.length)];
+      const randomStreamer =
+        streamers[getSecureRandomIndex(streamers.length)];
 
       const randomDeck =
         client.deckData[getSecureRandomIndex(client.deckData.length)];
 
-      const randomStreamers = streamers[getSecureRandomIndex(streamers.length)];
+      const randomTourney =
+        client.tourneyData[getSecureRandomIndex(client.tourneyData.length)];
 
-      const customStatus = client.statusData.map((row) => row.status);
+      const totalMembers = client.guilds.cache
+        .map((guild) => guild.memberCount)
+        .reduce((a, b) => a + b, 0);
+
+      const customStatuses = client.statusData.map(
+        (row) => row.status,
+      );
 
       const dynamicStatuses = [
-        `Watching every ${randomYoutubers} video`,
-        `Waiting for ${randomYoutubers} next post`,
+        `Watching every ${randomYoutuber} video`,
+        `Waiting for ${randomYoutuber} next post`,
         `Playing ${randomDeck?.name || "PvZ Heroes"}`,
-        `Throwing in ${randomTourney}`,
+        `Throwing in ${randomTourney?.servername || "a tournament"}`,
         `/help in ${client.guilds.cache.size} servers and serving decklists to ${totalMembers} users`,
-        `Watching ${randomYoutubers}'s Lastest Video`,
-        `Watching ${randomStreamers}'s Lastest stream`,
-        `Waiting for ${randomStreamers}'s next Stream`,
+        `Watching ${randomYoutuber}'s Latest Video`,
+        `Watching ${randomStreamer}'s Latest Stream`,
+        `Waiting for ${randomStreamer}'s next Stream`,
         `${client.deckData.length} decks are in the tbot system`,
         `Craft ${randomDeck?.name || "a deck"} today!`,
-        `Stream Sniping ${randomStreamers}`,
+        `Stream Sniping ${randomStreamer}`,
       ];
 
-      const allStatuses = [...customStatus, ...dynamicStatuses];
+      const allStatuses = [...customStatuses, ...dynamicStatuses];
 
       if (!allStatuses.length) {
         return;
@@ -116,7 +109,20 @@ module.exports = {
         type: ActivityType.Custom,
         name: status,
       });
-    }, 300000);
+    };
+
+    rotateStatus();
+
+    setInterval(rotateStatus, 300000);
+
+    setInterval(async () => {
+      await updateStatusData(client, db);
+      await updateTourneyData(client, db);
+    }, 1800000);
+
+    setInterval(async () => {
+      await updateDeckData(client, db);
+    }, 3600000);
   },
 };
 
@@ -129,7 +135,6 @@ function getSecureRandomIndex(length) {
   return Math.floor((randomValue / 0x100000000) * length);
 }
 
-// Function to update deck data from PostgreSQL
 async function updateDeckData(client, db) {
   try {
     console.log("Updating deck data...");
@@ -182,6 +187,38 @@ async function updateStatusData(client, db) {
   }
 }
 
+async function updateTourneyData(client, db) {
+  try {
+    console.log("Updating tournament data...");
+
+    const result = await db.query(`
+      SELECT id, name
+      FROM discord_servers
+      WHERE name IS NOT NULL
+        AND TRIM(name) <> ''
+      ORDER BY id ASC
+    `);
+
+    const tourneyRows = result.rows || [];
+
+    const hasChanged =
+      JSON.stringify(client.tourneyData) !== JSON.stringify(tourneyRows);
+
+    if (!hasChanged) {
+      console.log("Tournament data unchanged.");
+      return;
+    }
+
+    console.log(
+      `Tournament data changed: ${client.tourneyData.length} → ${tourneyRows.length} tournaments`,
+    );
+
+    client.tourneyData = tourneyRows;
+  } catch (error) {
+    console.error("Error updating tournament data:", error);
+  }
+}
+
 async function createStatusExcel(statusData) {
   try {
     const workbook = XLSX.utils.book_new();
@@ -214,14 +251,18 @@ async function createStatusExcel(statusData) {
 
     XLSX.utils.book_append_sheet(workbook, worksheet, "Custom Statuses");
 
-    const filePath = path.join(__dirname, "..", "..", "custom_statuses.xlsx");
+    const filePath = path.join(
+      __dirname,
+      "..",
+      "..",
+      "custom_statuses.xlsx",
+    );
 
     XLSX.writeFile(workbook, filePath);
 
     console.log(`Excel file updated: ${filePath}`);
-
     console.log(`Total statuses: ${statusData.length}`);
   } catch (error) {
-    console.error("Error creating Excel file:", error);
+    console.error("Error creating status Excel file:", error);
   }
 }
