@@ -44,7 +44,7 @@ function getStatusText(notificationType, changedFields) {
   const hasImage = safeChangedFields.includes('image');
 
   if (hasDescription && !hasImage) return "🔄 Description Updated";
-  if (hasType && !hasImage) return "🔄 Deck Type Updated";
+  if (hasType && !hasImage) return "🔄 Deck Category Updated";
   return "🔄 Deck Updated";
 }
 
@@ -53,8 +53,8 @@ function addDeckFields(embed, row, changedFields, existingRow) {
 
   if (showTypeChange) {
     embed.addFields(
-      { name: "Category", value: `**${existingRow.category}** → **${row.category || "N/A"}**`, inline: true },
-      { name: "Archetype", value: `**${existingRow.archetype}** → **${row.archetype || "N/A"}**`, inline: true },
+      { name: "Category", value: `**__${existingRow.category}__** → **__${row.category || "N/A"}__**`, inline: true },
+      { name: "Archetype", value: `**__${existingRow.archetype}__**`},
       { name: "Cost", value: row.cost ? `${row.cost} <:spar:1057791557387956274>` : "**__N/A__**", inline: true }
     );
   } else {
