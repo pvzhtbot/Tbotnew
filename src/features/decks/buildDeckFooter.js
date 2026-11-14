@@ -38,7 +38,11 @@ function buildDeckFooter(row) {
     lines.push(`Updated on ${updatedDate}`);
   }
 
-  return lines.join("\n");
+  lines.push(
+  "All decks in Tbot are exclusive to Tbot and have permission to be used and added from the deck creator. \nPermission from Tbone and the original creators is required before reposting or adding the deck to another database."
+  );
+
+  return lines.join("\n").slice(0, 2048);
 }
 
 module.exports = buildDeckFooter;
