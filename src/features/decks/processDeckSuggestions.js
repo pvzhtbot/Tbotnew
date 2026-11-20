@@ -58,7 +58,7 @@ function getHeroTags(hero) {
     neptuna: ["1100170647050649620"],
     rustbolt: ["1100171459785150585"],
     professorbrainstorm: ["1100171115504078901"],
-    smash: ["1100171177529446492"],
+    thesmash: ["1100171177529446492"],
     zmech: ["1100170981013729410"],
   };
 
