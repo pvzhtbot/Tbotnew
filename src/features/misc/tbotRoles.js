@@ -52,6 +52,11 @@ const TBOT_ROLES = [
     emoji: "🌐",
     description: "Get notified about Tbot website updates and new features.",
   },
+  {
+    name: "pvp",
+    emoji: "⚔️",
+    description: "Get notifications from Tbone and other community members for a battle in PvZH"
+  }
 ];
 
 const TBOT_ROLE_NAMES = TBOT_ROLES.map((role) => role.name);
