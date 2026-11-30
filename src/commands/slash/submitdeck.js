@@ -32,6 +32,7 @@ module.exports = {
         { name: 'Competitive', value: 'Competitive'},
         { name: 'Ladder', value: 'Ladder'},
         { name: 'Meme', value: 'Meme'},
+        {name: 'Budget Meme', value: 'BMeme'}
       ))
       .addStringOption(option =>
       option.setName('hero').setDescription('The hero of the deck').addChoices(
@@ -125,7 +126,7 @@ module.exports = {
       return interaction.reply({ content: '❌ Forum channel not found or invalid.', flags: MessageFlags.Ephemeral });
     }
     const fields = [
-  { name: 'Category', value: `**__${decktype}__**`, inline: true },
+  { name: 'Category', value: `**__${decktype === 'BMeme' ? 'Budget Meme' : decktype}__**`, inline: true },
   { name: 'Deck Archetype', value: `**__${deckarchetype}__**`, inline: true },
   { name: 'Deck Cost', value: `${deckcost.toString()}<:spar:1057791557387956274>`, inline: true },
 ];

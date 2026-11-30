@@ -5,7 +5,7 @@ const {
   ButtonStyle,
   ActionRowBuilder,
 } = require("discord.js");
-
+const buildDeckEmbed = require("../../features/decks/buildDeckEmbed.js");
 const SUGGESTION_CHECK_INTERVAL = 30 * 1000;
 const DECK_SUGGESTION_FORUM_ID = "1100160031128830104";
 const WEBSITE_SUGGESTION_FORUM_ID = "1547224571676196964";
@@ -73,48 +73,32 @@ function buildSuggestionEmbed(suggestion, existingDeck = null) {
     suggestion.suggested_by_username ||
     "Unknown user";
 
-  const fields = [
-    {
-      name: "Category",
-      value: `**__${suggestion.category || "Unknown"}__**`,
-      inline: true,
-    },
-    {
-      name: "Deck Archetype",
-      value: `**__${suggestion.archetype || "Unknown"}__**`,
-      inline: true,
-    },
-    {
-      name: "Deck Cost",
-      value: `${suggestion.cost ?? "Unknown"}<:spar:1057791557387956274>`,
-      inline: true,
-    },
-  ];
+  const deckRow = {
+    ...suggestion,
+    name: suggestion.deck_name || "Untitled Deck",
+  };
+
+  const embed = buildDeckEmbed(deckRow, "Random");
+
+  if (isUpdate) {
+    embed.setTitle(`Update ${existingDeck?.name || "Untitled Deck"}`);
+  }
 
   if (suggestion.aliases && String(suggestion.aliases).trim() !== "") {
-    fields.push({
+    embed.addFields({
       name: "Aliases",
       value: String(suggestion.aliases),
       inline: true,
     });
   }
 
-  const embed = new EmbedBuilder()
-    .setTitle(
-      isUpdate
-        ? `Update ${existingDeck?.name || "Untitled Deck"}`
-        : suggestion.deck_name || "Untitled Deck",
-    )
-    .setDescription(suggestion.description || "No description provided.")
-    .addFields(fields)
-    .setColor("Random")
-    .setFooter({
-      text: `Created By ${suggestion.creator || "Unknown"} | Suggested by ${suggestedBy}`,
-    });
+  const existingFooter = embed.data.footer?.text;
 
-  if (suggestion.image) {
-    embed.setImage(suggestion.image);
-  }
+  embed.setFooter({
+    text: [existingFooter, `Suggested by ${suggestedBy}`]
+      .filter(Boolean)
+      .join("\n"),
+  });
 
   return embed;
 }

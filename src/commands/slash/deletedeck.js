@@ -4,7 +4,6 @@ const { ownerId } = require("../../../config.json");
 
 const sendDeckNotification = require("../../features/decks/sendDeckNotification.js");
 
-const buildDeckEmbedFromRow = require("../../features/decks/buildDeckEmbedFromRow.js");
 
 const dbTableColors = require("../../lib/db/dbTableColors.js");
 
