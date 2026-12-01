@@ -425,6 +425,8 @@ async function syncExistingSuggestion(db, forumChannel, suggestion) {
       ["category", "category"],
       ["archetype", "archetype"],
       ["creator", "creator"],
+      ["inspiration", "inspiration"],
+      ["optimization", "optimization"],
       ["description", "description"],
       ["image", "image"],
       ["cost", "cost"],
@@ -439,13 +441,17 @@ async function syncExistingSuggestion(db, forumChannel, suggestion) {
     });
 
     if (!changedFields.length) {
-      if (sourceModifiedAt !== null && Number.isFinite(sourceModifiedAt)) {
+      if (
+        sourceModifiedAt !== null &&
+        Number.isFinite(sourceModifiedAt) &&
+        sourceModifiedAt !== lastSyncedAt
+      ) {
         await db.query(
           `
-            UPDATE user_deck_suggestions
-            SET last_synced_deck_modified_at = $1
-            WHERE id = $2
-          `,
+        UPDATE user_deck_suggestions
+        SET last_synced_deck_modified_at = $1
+        WHERE id = $2
+      `,
           [deck.modified_at, suggestion.id],
         );
       }
@@ -528,6 +534,8 @@ async function syncExistingSuggestion(db, forumChannel, suggestion) {
       category: deck.category,
       archetype: deck.archetype,
       creator: deck.creator,
+      inspiration: deck.inspiration,
+      optimization: deck.optimization,
       description: deck.description,
       image: deck.image,
       cost: deck.cost,
@@ -569,22 +577,24 @@ async function syncExistingSuggestion(db, forumChannel, suggestion) {
 
     await db.query(
       `
-        UPDATE user_deck_suggestions
-        SET
-          deck_name = $1,
-          hero = $2,
-          side = $3,
-          category = $4,
-          archetype = $5,
-          creator = $6,
-          description = $7,
-          image = $8,
-          cost = $9,
-          aliases = $10,
-          last_synced_deck_modified_at = $11,
-          updated_at = NOW()
-        WHERE id = $12
-      `,
+    UPDATE user_deck_suggestions
+    SET
+      deck_name = $1,
+      hero = $2,
+      side = $3,
+      category = $4,
+      archetype = $5,
+      creator = $6,
+      inspiration = $7,
+      optimization = $8,
+      description = $9,
+      image = $10,
+      cost = $11,
+      aliases = $12,
+      last_synced_deck_modified_at = $13,
+      updated_at = NOW()
+    WHERE id = $14
+  `,
       [
         deck.name,
         deck.hero,
@@ -592,6 +602,8 @@ async function syncExistingSuggestion(db, forumChannel, suggestion) {
         deck.category,
         deck.archetype,
         deck.creator,
+        deck.inspiration,
+        deck.optimization,
         deck.description,
         deck.image,
         deck.cost,

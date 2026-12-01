@@ -1,3 +1,15 @@
+function formatDeckDate(date) {
+  if (!date) return "";
+
+  const parsed = new Date(date);
+
+  if (Number.isNaN(parsed.getTime())) return "";
+
+  return `${parsed.getMonth() + 1}/${parsed.getDate()}/${String(
+    parsed.getFullYear(),
+  ).slice(-2)}`;
+}
+
 function buildDeckFooter(row) {
   const lines = [];
 
@@ -13,22 +25,20 @@ function buildDeckFooter(row) {
   if (creator.trim()) {
     credits.push(`Created by ${creator.trim()}`);
   }
-
-  if (inspiration.trim()) {
-    credits.push(`Inspired by ${inspiration.trim()}`);
-  }
-
   if (optimization.trim()) {
     credits.push(`Optimized by ${optimization.trim()}`);
+  }
+  if (inspiration.trim()) {
+    credits.push(`Inspired by ${inspiration.trim()}`);
   }
 
   if (credits.length > 0) {
     lines.push(credits.join(", "));
   }
 
-  const suggestedDate = row?.suggested_date || row?.suggested || "";
+  const suggestedDate = formatDeckDate(row?.suggested_date || row?.suggested);
 
-  const updatedDate = row?.updated_date || row?.updated || "";
+  const updatedDate = formatDeckDate(row?.updated_date || row?.updated);
 
   if (suggestedDate) {
     lines.push(`Suggested on ${suggestedDate}`);
@@ -39,7 +49,7 @@ function buildDeckFooter(row) {
   }
 
   lines.push(
-  "All decks in Tbot are exclusive to Tbot and have permission to be used and added from the deck creator. \nPermission from Tbone and the original creators is required before reposting or adding the deck to another database."
+    "All decks in Tbot are exclusive to Tbot and have permission to be used and added from the deck creator. \nPermission from Tbone and the original creators is required before reposting or adding the deck to another database.",
   );
 
   return lines.join("\n").slice(0, 2048);
