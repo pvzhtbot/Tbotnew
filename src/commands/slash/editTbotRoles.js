@@ -53,6 +53,11 @@ const TBOT_ROLES = [
     description: "Must have a YT, Twitch, Tiktok linked to your Tbot profile",
   },
   {
+    name: "tbot deckbuilder",
+    emoji: {id: "1574286344811716669"},
+    description: "Must have one of your decks accepted into the official Tbot Database"
+  },
+  {
     name: "tbot collab",
     emoji: "🤝",
     description: "Must have collabed with Tbone",
