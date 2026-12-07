@@ -5,7 +5,7 @@ const {
   ChannelType,
 } = require("discord.js");
 
-const BUG_REPORT_FORUM_ID = "1503900903605010432";
+const BUG_REPORT_FORUM_ID = "1579505484082454599";
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -29,8 +29,7 @@ module.exports = {
     try {
       const focusedValue = interaction.options.getFocused();
 
-      const fetched =
-        await interaction.client.application.commands.fetch();
+      const fetched = await interaction.client.application.commands.fetch();
 
       const slashNames = Array.from(fetched.values())
         .map((cmd) => cmd?.name)
@@ -40,9 +39,7 @@ module.exports = {
         a.localeCompare(b),
       );
 
-      const searchTerm = focusedValue
-        .toLowerCase()
-        .replaceAll(/\s+/g, "");
+      const searchTerm = focusedValue.toLowerCase().replaceAll(/\s+/g, "");
 
       const filtered = choices
         .filter((choice) =>
@@ -68,16 +65,14 @@ module.exports = {
     });
 
     try {
-      const fetched =
-        await interaction.client.application.commands.fetch();
+      const fetched = await interaction.client.application.commands.fetch();
 
       const slashNames = Array.from(fetched.values())
         .map((cmd) => cmd?.name)
         .filter(Boolean);
 
       const commandName = interaction.options.getString("command_name");
-      const bugDescription =
-        interaction.options.getString("bug_description");
+      const bugDescription = interaction.options.getString("bug_description");
 
       if (!slashNames.includes(commandName)) {
         await interaction.editReply({
@@ -98,21 +93,24 @@ module.exports = {
       }
 
       const embed = new EmbedBuilder()
-        .setTitle(`Bug Report: /${commandName}`)
+        .setTitle("New Discord Bot Bug Report")
         .setColor("Random")
         .setAuthor({
           name: interaction.user.tag,
           iconURL: interaction.user.displayAvatarURL(),
         })
         .setDescription(bugDescription)
-        .addFields({
-          name: "Category",
-          value: "Discord Bot"
-        })
+        .addFields(
+          {
+            name: "Command",
+            value: `${commandName}`,
+            inline: true,
+          },
+        )
         .setTimestamp();
 
       const thread = await forumChannel.threads.create({
-        name: `Bug Report: /${commandName}`,
+        name: `Discord Bot Bug Report`,
         message: {
           embeds: [embed],
         },

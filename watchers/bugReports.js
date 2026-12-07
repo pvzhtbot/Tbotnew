@@ -1,19 +1,17 @@
-
 const { EmbedBuilder, ChannelType } = require("discord.js");
+
 const BUG_REPORT_CHANNEL_ID = "1579505484082454599";
+const BUG_REPORT_CHECK_INTERVAL = 30_000;
 
 let latestBugReportId = null;
+let watcherRunning = false;
 
 function truncate(value, maxLength) {
   const text = String(value ?? "").trim();
 
-  if (!text) {
-    return "Not provided";
-  }
+  if (!text) return "Not provided";
 
-  return text.length > maxLength
-    ? `${text.slice(0, maxLength - 3)}...`
-    : text;
+  return text.length > maxLength ? `${text.slice(0, maxLength - 3)}...` : text;
 }
 
 function buildBugReportEmbed(report) {
@@ -24,10 +22,7 @@ function buildBugReportEmbed(report) {
     .addFields(
       {
         name: "Submitted By",
-        value: truncate(
-          report.discord_username || report.discord_id || "Unknown user",
-          1024,
-        ),
+        value: truncate(report.discord_username || "Unknown user", 1024),
         inline: true,
       },
       {
@@ -38,11 +33,6 @@ function buildBugReportEmbed(report) {
       {
         name: "Priority",
         value: truncate(report.priority, 1024),
-        inline: true,
-      },
-      {
-        name: "Status",
-        value: truncate(report.status, 1024),
         inline: true,
       },
       {
@@ -97,9 +87,7 @@ async function initializeBugReportWatcher() {
       LIMIT 1
     `);
 
-    latestBugReportId = result.rows?.[0]?.id
-      ? Number(result.rows[0].id)
-      : 0;
+    latestBugReportId = result.rows?.[0]?.id ? Number(result.rows[0].id) : 0;
 
     console.log(
       `[Bug Reports] Watcher initialized at report #${latestBugReportId}.`,
@@ -114,6 +102,29 @@ async function initializeBugReportWatcher() {
   }
 }
 
+async function getBugReportForum(client) {
+  const channel = await client.channels
+    .fetch(BUG_REPORT_CHANNEL_ID)
+    .catch((error) => {
+      console.error("[Bug Reports] Forum fetch failed:", error);
+      return null;
+    });
+
+  if (!channel) {
+    console.error("[Bug Reports] Forum channel could not be fetched.");
+    return null;
+  }
+
+  if (channel.type !== ChannelType.GuildForum) {
+    console.error(
+      `[Bug Reports] Expected a forum channel, received channel type ${channel.type}.`,
+    );
+    return null;
+  }
+
+  return channel;
+}
+
 async function processBugReports(client) {
   try {
     const db = require("../index.js");
@@ -123,19 +134,9 @@ async function processBugReports(client) {
       return;
     }
 
-    const channel = await client.channels
-      .fetch(BUG_REPORT_CHANNEL_ID)
-      .catch(() => null);
+    const forum = await getBugReportForum(client);
 
-    if (
-      !channel ||
-      ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(
-        channel.type,
-      )
-    ) {
-      console.error("[Bug Reports] Destination channel not found or invalid.");
-      return;
-    }
+    if (!forum) return;
 
     const result = await db.query(
       `
@@ -147,34 +148,38 @@ async function processBugReports(client) {
       [latestBugReportId],
     );
 
-    const reports = result.rows || [];
-
-    await Promise.all(
-      reports.map((report) =>
-        channel.send({
-          embeds: [buildBugReportEmbed(report)],
-          allowedMentions: {
-            parse: [],
+    for (const report of result.rows || []) {
+      try {
+        const thread = await forum.threads.create({
+          name: truncate(
+            `Bug Report #${report.id} - ${report.title || "Untitled"}`,
+            100,
+          ),
+          message: {
+            embeds: [buildBugReportEmbed(report)],
+            allowedMentions: {
+              parse: [],
+            },
           },
-        }),
-      ),
-    );
+        });
 
-    if (reports.length > 0) {
-      latestBugReportId = Number(reports[reports.length - 1].id);
+        latestBugReportId = Number(report.id);
 
-      reports.forEach((report) => {
         console.log(
-          `[Bug Reports] Posted bug report #${report.id}: ${report.title || "Untitled"}.`,
+          `[Bug Reports] Created forum thread ${thread.id} for report #${report.id}.`,
         );
-      });
+      } catch (error) {
+        console.error(
+          `[Bug Reports] Failed to create forum thread for report #${report.id}:`,
+          error,
+        );
+        break;
+      }
     }
   } catch (error) {
     console.error("[Bug Reports] Error processing bug reports:", error);
   }
 }
-
-let watcherRunning = false;
 
 async function startBugReportWatcher(client, runOnce = false) {
   if (watcherRunning) {
@@ -192,7 +197,7 @@ async function startBugReportWatcher(client, runOnce = false) {
   if (!runOnce) {
     setInterval(() => {
       void processBugReports(client);
-    }, 30_000);
+    }, BUG_REPORT_CHECK_INTERVAL);
   }
 }
 
