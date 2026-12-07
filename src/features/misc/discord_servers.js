@@ -111,22 +111,30 @@ module.exports = {
 
     const maxRowsPerMessage = 18;
 
-    for (let start = 0; start < rows.length; start += maxRowsPerMessage) {
-      const chunk = rows.slice(start, start + maxRowsPerMessage);
+    const containers = Array.from(
+      { length: Math.ceil(rows.length / maxRowsPerMessage) },
+      (_, index) => {
+        const start = index * maxRowsPerMessage;
+        const chunk = rows.slice(start, start + maxRowsPerMessage);
 
-      const title =
-        start === 0
-          ? `# Looking for PvZ Heroes Discord servers? 
+        const title =
+          index === 0
+            ? `# Looking for PvZ Heroes Discord servers?
 Here are some great communities to join, including tournament servers and other places to connect with fellow players!
 Note: New servers are added on a case by case basis and must be discussed with Tbone prior to being added.`
-          : "# More PvZ Heroes Discord servers:";
+            : "# More PvZ Heroes Discord servers:";
 
-      const container = buildTourneysContainer(chunk, title);
+        return buildTourneysContainer(chunk, title);
+      },
+    );
 
-      await message.channel.send({
-        components: [container],
-        flags: MessageFlags.IsComponentsV2,
-      });
-    }
+    await Promise.all(
+      containers.map((container) =>
+        message.channel.send({
+          components: [container],
+          flags: MessageFlags.IsComponentsV2,
+        }),
+      ),
+    );
   },
 };

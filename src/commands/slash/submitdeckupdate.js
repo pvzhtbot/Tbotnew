@@ -187,7 +187,7 @@ module.exports = {
     const heroDeckMap = {
       "1100172143603482786": "Captain Combustible",
       "1100171601045106819": "Chompzilla",
-      "1100171558263193700": "Citron/BC",
+      1100171558263193700: "Citron/BC",
       "1100171819148906628": "Grass Knuckles",
       "1100172254983241820": "Green Shadow",
       "1100171997167747172": "Night Cap",
@@ -244,11 +244,10 @@ module.exports = {
 
       rows = result.rows || [];
     } else if (heroId === "1100170925208502282") {
-
-    /*
-     * Super Brainz / Huge-Gigantacus share the same hero ID.
-     * Search the Zombies side.
-     */
+      /*
+       * Super Brainz / Huge-Gigantacus share the same hero ID.
+       * Search the Zombies side.
+       */
       const result = await db.query(
         `
           SELECT *
@@ -261,10 +260,9 @@ module.exports = {
 
       rows = result.rows || [];
     } else {
-
-    /*
-     * Normal hero lookup.
-     */
+      /*
+       * Normal hero lookup.
+       */
       const result = await db.query(
         `
           SELECT *
@@ -387,7 +385,7 @@ module.exports = {
       "1100160031128830104",
     );
 
-    if (!forumChannel || forumChannel.type !== ChannelType.GuildForum) {
+    if (forumChannel?.type !== ChannelType.GuildForum) {
       return interaction.editReply({
         content: "❌ Forum channel not found or invalid.",
         flags: MessageFlags.Ephemeral,

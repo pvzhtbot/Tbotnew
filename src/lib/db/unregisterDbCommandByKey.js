@@ -34,9 +34,7 @@ async function unregisterDbCommandByKey(key, options = {}) {
     typeof dbCommandMap.get !== "function" ||
     typeof dbCommandMap.entries !== "function"
   ) {
-    console.warn(
-      "DB command unregister skipped: invalid dbCommandMap"
-    );
+    console.warn("DB command unregister skipped: invalid dbCommandMap");
     return;
   }
 
@@ -55,10 +53,7 @@ async function unregisterDbCommandByKey(key, options = {}) {
   let commandStillInUse = false;
 
   for (const [otherKey, otherInfo] of dbCommandMap.entries()) {
-    if (
-      otherKey !== key &&
-      otherInfo.commandName === info.commandName
-    ) {
+    if (otherKey !== key && otherInfo.commandName === info.commandName) {
       commandStillInUse = true;
       break;
     }
@@ -68,18 +63,15 @@ async function unregisterDbCommandByKey(key, options = {}) {
 
   console.log(
     `DB command unregistered: ${info.commandName}${
-      commandStillInUse
-        ? " (command still in use by another ID)"
-        : ""
-    }`
+      commandStillInUse ? " (command still in use by another ID)" : ""
+    }`,
   );
 
   // Only send delete notification if deck was truly deleted,
   // not just moved to a new ID
   const isDeck = key.includes("decks");
 
-  const isManuallyDeleted =
-    globalThis.manuallyDeletedDecks?.has(key);
+  const isManuallyDeleted = globalThis.manuallyDeletedDecks?.has(key);
 
   if (
     isDeck &&
@@ -104,7 +96,7 @@ async function unregisterDbCommandByKey(key, options = {}) {
         dbTableColors,
         {
           notificationType: "delete",
-        }
+        },
       );
     }
   }
@@ -114,50 +106,36 @@ async function unregisterDbCommandByKey(key, options = {}) {
   }
 
   if (isDeck && !deckMovedToNewId && db) {
-    await updateDeckbuilderCounts(
-      db,
-      info.rowData?.creator,
-      -1
-    );
+    await updateDeckbuilderCounts(db, info.rowData?.creator, -1);
   }
 }
 
-async function updateDeckbuilderCounts(
-  db,
-  creator,
-  delta
-) {
+async function updateDeckbuilderCounts(db, creator, delta) {
   const creatorValue = (creator || "").toString();
 
   if (!creatorValue) return;
 
-  const deckbuilderNames =
-    await resolveDeckbuilderNames(
-      db,
-      creatorValue
-    );
+  const deckbuilderNames = await resolveDeckbuilderNames(db, creatorValue);
 
   if (deckbuilderNames.length === 0) return;
 
   try {
-    for (const name of deckbuilderNames) {
-      await db.query(
-        `UPDATE web_deckbuilders
+    await Promise.all(
+      deckbuilderNames.map((name) =>
+        db.query(
+          `UPDATE web_deckbuilders
          SET numb_of_decks =
            GREATEST(
              COALESCE(numb_of_decks, 0) + $1,
              0
            )
          WHERE deckbuilder_name = $2`,
-        [delta, name]
-      );
-    }
-  } catch (error) {
-    console.error(
-      "Error updating deckbuilder counts:",
-      error
+          [delta, name],
+        ),
+      ),
     );
+  } catch (error) {
+    console.error("Error updating deckbuilder counts:", error);
   }
 }
-
 module.exports = unregisterDbCommandByKey;

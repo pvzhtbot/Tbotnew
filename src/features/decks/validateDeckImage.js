@@ -93,9 +93,20 @@ function detectOverlayImages(data, width, height, channels) {
 }
 
 function detectHandwrittenText(text, quantityMatches) {
-  return text.length > 120 &&
-    quantityMatches < 10 &&
-    (text.match(/[a-z]{5,}\s+[a-z]{5,}/gi) || []).length > 2;
+  if (text.length <= 120 || quantityMatches >= 10) {
+    return false;
+  }
+
+  const words = text.match(/[a-z]+/gi) || [];
+  let matches = 0;
+
+  for (let i = 0; i < words.length - 1; i++) {
+    if (words[i].length >= 5 && words[i + 1].length >= 5) {
+      matches++;
+    }
+  }
+
+  return matches > 2;
 }
 
 function getColorDiversity(data, width, height, channels) {

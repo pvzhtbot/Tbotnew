@@ -1,17 +1,87 @@
 
-const { Events, ActivityType } = require("discord.js");
+const scanAllTablesAndSync = require("../lib/db/scanAllTablesAndSync");
+const { startCommunityWatchers } = require("../../watchers/index.js");
+
 const {
-  startDeckSuggestionWatcher,
-} = require("../features/decks/processDeckSuggestions.js");
+  deckNotificationChannelId,
+  newDeckNotificationThreadId,
+  updateDeckNotificationThreadId,
+} = require("../../config.json");
+
+const { Events, ActivityType } = require("discord.js");
 const crypto = require("node:crypto");
 const XLSX = require("xlsx");
 const path = require("node:path");
+
+const dbTables = [
+  { table: "web_decks", prefix: "deck", category: "Decks" },
+  { table: "web_cards", prefix: "cards", category: "cards" },
+  { table: "web_deckbuilders", prefix: "db", category: "DeckBuilders" },
+  { table: "helpcommands", prefix: "help", category: "Miscellaneous" },
+  { table: "herocommands", prefix: "help", category: "Miscellaneous" },
+];
+
+const dbTableColors = {
+  web_decks: "Random",
+  Guardian: "#964B00",
+  Kabloom: "Red",
+  "Mega-Grow": "Green",
+  Smarty: "White",
+  Solar: "Yellow",
+  Beastly: "Blue",
+  Brainy: "Purple",
+  Crazy: "Purple",
+  Hearty: "Orange",
+  Sneaky: "#000000",
+};
+
+const dbCommandMap = new Map();
+
+const deckNotificationTargets = {
+  defaultChannelId: deckNotificationChannelId,
+  newDeckThreadId: newDeckNotificationThreadId,
+  updateDeckThreadId: updateDeckNotificationThreadId,
+};
 
 module.exports = {
   name: Events.ClientReady,
 
   async run(client) {
     const db = require("../../index.js");
+
+    try {
+      await startCommunityWatchers(client);
+    } catch (error) {
+      console.error("[Community] Failed to start watchers:", error);
+    }
+
+    try {
+      await scanAllTablesAndSync(
+        db,
+        dbTables,
+        client,
+        dbCommandMap,
+        dbTableColors,
+        deckNotificationTargets,
+        true,
+      );
+
+      setInterval(() => {
+        void scanAllTablesAndSync(
+          db,
+          dbTables,
+          client,
+          dbCommandMap,
+          dbTableColors,
+          deckNotificationTargets,
+          false,
+        ).catch((error) => {
+          console.error("[DB Sync] Scheduled table sync failed:", error);
+        });
+      }, 60_000);
+    } catch (error) {
+      console.error("[DB Sync] Initial table sync failed:", error);
+    }
 
     client.deckData = [];
     client.statusData = [];
@@ -20,8 +90,6 @@ module.exports = {
     await updateDeckData(client, db);
     await updateStatusData(client, db);
     await updateTourneyData(client, db);
-
-    await startDeckSuggestionWatcher(client);
 
     console.log(`Tbot is in ${client.guilds.cache.size} servers`);
 
@@ -87,7 +155,7 @@ module.exports = {
         `Watching every ${randomYoutuber} video`,
         `Waiting for ${randomYoutuber} next post`,
         `Playing ${randomDeck?.name || "PvZ Heroes"}`,
-        `Throwing in ${randomTourney?.servername || "a tournament"}`,
+        `Throwing in ${randomTourney?.name || "a tournament"}`,
         `/help in ${client.guilds.cache.size} servers and serving decklists to ${totalMembers} users`,
         `Watching ${randomYoutuber}'s Latest Video`,
         `Watching ${randomStreamer}'s Latest Stream`,

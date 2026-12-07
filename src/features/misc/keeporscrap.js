@@ -69,18 +69,16 @@ async function getKeepOrScrapData(client) {
 }
 
 function buildClassSection(row, textOverride = null) {
-  const className = String(
-    row?.class || "Unknown Class"
-  ).trim();
+  const className = String(row?.class || "Unknown Class").trim();
 
   const reasoning = String(
     textOverride !== null
       ? textOverride
-      : row?.reasoning || "No reasoning provided."
+      : row?.reasoning || "No reasoning provided.",
   ).trim();
 
   const text = new TextDisplayBuilder().setContent(
-    `# ${className}\n${reasoning}`
+    `# ${className}\n${reasoning}`,
   );
 
   const imageUrl = String(row?.image || "").trim();
@@ -96,7 +94,7 @@ function buildClassSection(row, textOverride = null) {
       console.error(
         `Invalid image URL for Keep or Scrap class "${className}":`,
         imageUrl,
-        error
+        error,
       );
     }
   }
@@ -113,20 +111,16 @@ async function buildIntroContainers(client, introRow) {
 
   const creatorId = "256910306003910658";
 
-  const user = await client.users
-    .fetch(creatorId)
-    .catch(() => null);
+  const user = await client.users.fetch(creatorId).catch(() => null);
 
   const introTitle = new TextDisplayBuilder().setContent(
-    "# Keep or Scrap Created By <@256910306003910658>."
+    "# Keep or Scrap Created By <@256910306003910658>.",
   );
 
   const firstContainer = new ContainerBuilder();
 
   if (user) {
-    const authorImage = new ThumbnailBuilder().setURL(
-      user.displayAvatarURL()
-    );
+    const authorImage = new ThumbnailBuilder().setURL(user.displayAvatarURL());
 
     const authorSection = new SectionBuilder()
       .addTextDisplayComponents(introTitle)
@@ -138,11 +132,11 @@ async function buildIntroContainers(client, introRow) {
   }
 
   firstContainer.addSeparatorComponents((separator) =>
-    separator.setSpacing(SeparatorSpacingSize.Large)
+    separator.setSpacing(SeparatorSpacingSize.Large),
   );
 
   const introText = String(
-    introRow?.reasoning || "No introduction provided."
+    introRow?.reasoning || "No introduction provided.",
   ).trim();
 
   const introChunks = splitText(introText);
@@ -150,7 +144,7 @@ async function buildIntroContainers(client, introRow) {
 
   if (firstChunk) {
     firstContainer.addTextDisplayComponents(
-      new TextDisplayBuilder().setContent(firstChunk)
+      new TextDisplayBuilder().setContent(firstChunk),
     );
   }
 
@@ -161,7 +155,7 @@ async function buildIntroContainers(client, introRow) {
     const container = new ContainerBuilder();
 
     container.addTextDisplayComponents(
-      new TextDisplayBuilder().setContent(chunk)
+      new TextDisplayBuilder().setContent(chunk),
     );
 
     container.setAccentColor(16777215);
@@ -171,262 +165,217 @@ async function buildIntroContainers(client, introRow) {
   return containers;
 }
 
+function createFaqContainer() {
+  const container = new ContainerBuilder();
+
+  container.addTextDisplayComponents(
+    new TextDisplayBuilder().setContent("# Frequently Asked Questions"),
+  );
+
+  return {
+    container,
+    textLength: "# Frequently Asked Questions".length,
+    hasContent: false,
+  };
+}
+
+function appendFaqChunk(state, chunk) {
+  const separatorLength = state.hasContent ? 2 : 0;
+  const projectedLength = state.textLength + separatorLength + chunk.length;
+
+  if (state.hasContent && projectedLength > MAX_DISPLAYABLE_TEXT) {
+    state.container.setAccentColor(16777215);
+
+    return {
+      container: state.container,
+      ...createFaqContainer(),
+    };
+  }
+
+  if (state.hasContent) {
+    state.container.addSeparatorComponents((separator) =>
+      separator.setSpacing(SeparatorSpacingSize.Large),
+    );
+
+    state.textLength += 2;
+  }
+
+  state.container.addTextDisplayComponents(
+    new TextDisplayBuilder().setContent(chunk),
+  );
+
+  state.textLength += chunk.length;
+  state.hasContent = true;
+
+  return state;
+}
+
 function buildFaqContainers(faqRows) {
   if (!faqRows.length) {
     return [];
   }
 
   const containers = [];
-
-  let currentContainer = new ContainerBuilder();
-  let currentTextLength = 0;
-  let hasContent = false;
-
-  currentContainer.addTextDisplayComponents(
-    new TextDisplayBuilder().setContent("# Frequently Asked Questions")
-  );
-
-  currentTextLength = "# Frequently Asked Questions".length;
+  let state = createFaqContainer();
 
   for (const row of faqRows) {
     const faqText = String(row?.faq || "").trim();
 
-    if (!faqText) {
-      continue;
-    }
+    if (!faqText) continue;
 
-    const chunks = splitText(faqText);
-
-    for (const chunk of chunks) {
-      const separatorLength = hasContent ? 2 : 0;
-      const projectedLength =
-        currentTextLength +
-        separatorLength +
-        chunk.length;
-
+    for (const chunk of splitText(faqText)) {
       if (
-        hasContent &&
-        projectedLength > MAX_DISPLAYABLE_TEXT
+        state.hasContent &&
+        state.textLength + 2 + chunk.length > MAX_DISPLAYABLE_TEXT
       ) {
-        currentContainer.setAccentColor(16777215);
-        containers.push(currentContainer);
-
-        currentContainer = new ContainerBuilder();
-        currentTextLength = 0;
-        hasContent = false;
+        containers.push(state.container);
+        state = createFaqContainer();
       }
 
-      if (hasContent) {
-        currentContainer.addSeparatorComponents(
-          (separator) =>
-            separator.setSpacing(
-              SeparatorSpacingSize.Large
-            )
-        );
-
-        currentTextLength += 2;
-      }
-
-      currentContainer.addTextDisplayComponents(
-        new TextDisplayBuilder().setContent(chunk)
-      );
-
-      currentTextLength += chunk.length;
-      hasContent = true;
+      state = appendFaqChunk(state, chunk);
     }
   }
 
-  if (hasContent) {
-    currentContainer.setAccentColor(16777215);
-    containers.push(currentContainer);
+  if (state.hasContent) {
+    state.container.setAccentColor(16777215);
+    containers.push(state.container);
   }
 
   return containers;
+}
+
+function createSideContainer() {
+  return {
+    container: new ContainerBuilder(),
+    textLength: 0,
+    classes: 0,
+  };
+}
+
+function flushSideContainer(state, containers, accentColor) {
+  if (state.classes === 0) return createSideContainer();
+
+  state.container.setAccentColor(accentColor);
+  containers.push(state.container);
+
+  return createSideContainer();
+}
+
+function addSideSeparator(state) {
+  state.container.addSeparatorComponents((separator) =>
+    separator.setSpacing(SeparatorSpacingSize.Large),
+  );
+
+  state.textLength += 2;
+}
+
+function addClassSection(state, row, chunk) {
+  if (state.classes > 0) {
+    addSideSeparator(state);
+  }
+
+  state.container.addSectionComponents(buildClassSection(row, chunk));
+
+  state.textLength += chunk.length;
+  state.classes++;
+}
+
+function addClassTextChunk(state, chunk) {
+  if (state.textLength > 0) {
+    addSideSeparator(state);
+  }
+
+  state.container.addTextDisplayComponents(
+    new TextDisplayBuilder().setContent(chunk),
+  );
+
+  state.textLength += chunk.length;
+}
+
+function normalizeSideRow(row) {
+  return String(row?.side || "")
+    .trim()
+    .toLowerCase();
+}
+
+function isSideRow(row, side) {
+  const rowSide = normalizeSideRow(row);
+
+  return side === "plant"
+    ? rowSide === "plant" || rowSide === "plants"
+    : rowSide === "zombie" || rowSide === "zombies";
+}
+
+function processSideRow(state, row, containers, accentColor) {
+  const className = String(row?.class || "Unknown Class").trim();
+  const reasoning = String(row?.reasoning || "No reasoning provided.").trim();
+
+  const chunks = splitText(
+    `# ${className}\n${reasoning}`,
+    MAX_DISPLAYABLE_TEXT,
+  );
+
+  if (chunks.length === 1) {
+    const projectedLength = state.textLength + 2 + chunks[0].length;
+
+    if (state.classes > 0 && projectedLength > MAX_DISPLAYABLE_TEXT) {
+      state = flushSideContainer(state, containers, accentColor);
+    }
+
+    addClassSection(state, row, chunks[0]);
+    return state;
+  }
+
+  if (state.classes > 0) {
+    state = flushSideContainer(state, containers, accentColor);
+  }
+
+  addClassSection(state, row, chunks[0]);
+
+  for (const chunk of chunks.slice(1)) {
+    if (
+      state.textLength > 0 &&
+      state.textLength + 2 + chunk.length > MAX_DISPLAYABLE_TEXT
+    ) {
+      state = flushSideContainer(state, containers, accentColor);
+    }
+
+    addClassTextChunk(state, chunk);
+  }
+
+  return state;
 }
 
 function buildSideContainers(rows, side) {
   const normalizedSide = String(side || "")
     .trim()
     .toLowerCase();
+  const isPlant = normalizedSide === "plant";
 
   const sideRows = rows
-    .filter((row) => {
-      const rowSide = String(row?.side || "")
-        .trim()
-        .toLowerCase();
+    .filter((row) => isSideRow(row, normalizedSide))
+    .toSorted((a, b) => (Number(a?.tierid) || 0) - (Number(b?.tierid) || 0));
 
-      if (normalizedSide === "plant") {
-        return rowSide === "plant" || rowSide === "plants";
-      }
-
-      return (
-        rowSide === "zombie" ||
-        rowSide === "zombies"
-      );
-    })
-    .sort((a, b) => {
-      const aId = Number(a?.tierid) || 0;
-      const bId = Number(b?.tierid) || 0;
-
-      return aId - bId;
-    });
-
-  if (sideRows.length === 0) {
-    return [];
-  }
+  if (sideRows.length === 0) return [];
 
   const containers = [];
+  const accentColor = isPlant ? 65280 : 10494192;
+  const sideTitle = isPlant ? "Plants" : "Zombies";
 
-  let currentContainer = new ContainerBuilder();
-  let currentTextLength = 0;
-  let classesInCurrentContainer = 0;
+  let state = createSideContainer();
 
-  const accentColor =
-    normalizedSide === "plant"
-      ? 65280
-      : 10494192;
-
-  const sideTitle = new TextDisplayBuilder().setContent(
-    `# ${
-      normalizedSide === "plant"
-        ? "Plants"
-        : "Zombies"
-    }`
+  state.container.addTextDisplayComponents(
+    new TextDisplayBuilder().setContent(`# ${sideTitle}`),
   );
 
-  currentContainer.addTextDisplayComponents(sideTitle);
-
-  currentTextLength =
-    sideTitle.data?.content?.length || 0;
+  state.textLength = `# ${sideTitle}`.length;
 
   for (const row of sideRows) {
-    const className = String(
-      row?.class || "Unknown Class"
-    ).trim();
-
-    const reasoning = String(
-      row?.reasoning || "No reasoning provided."
-    ).trim();
-
-    const classText = `# ${className}\n${reasoning}`;
-
-    const classChunks = splitText(
-      classText,
-      MAX_DISPLAYABLE_TEXT
-    );
-
-    if (classChunks.length === 1) {
-      const separatorLength = 2;
-
-      const projectedLength =
-        currentTextLength +
-        separatorLength +
-        classChunks[0].length;
-
-      if (
-        classesInCurrentContainer > 0 &&
-        projectedLength > MAX_DISPLAYABLE_TEXT
-      ) {
-        currentContainer.setAccentColor(accentColor);
-
-        containers.push(currentContainer);
-
-        currentContainer = new ContainerBuilder();
-        currentTextLength = 0;
-        classesInCurrentContainer = 0;
-      }
-
-      if (classesInCurrentContainer > 0) {
-        currentContainer.addSeparatorComponents(
-          (separator) =>
-            separator.setSpacing(
-              SeparatorSpacingSize.Large
-            )
-        );
-
-        currentTextLength += 2;
-      }
-
-      const section = buildClassSection(row);
-
-      currentContainer.addSectionComponents(section);
-
-      currentTextLength +=
-        classChunks[0].length;
-
-      classesInCurrentContainer++;
-
-      continue;
-    }
-
-    if (classesInCurrentContainer > 0) {
-      currentContainer.setAccentColor(accentColor);
-
-      containers.push(currentContainer);
-
-      currentContainer = new ContainerBuilder();
-      currentTextLength = 0;
-      classesInCurrentContainer = 0;
-    }
-
-    const firstSection = buildClassSection(
-      row,
-      classChunks[0]
-    );
-
-    currentContainer.addSectionComponents(
-      firstSection
-    );
-
-    currentTextLength =
-      classChunks[0].length;
-
-    classesInCurrentContainer++;
-
-    for (let i = 1; i < classChunks.length; i++) {
-      const chunk = classChunks[i];
-
-      if (
-        currentTextLength +
-          2 +
-          chunk.length >
-        MAX_DISPLAYABLE_TEXT
-      ) {
-        currentContainer.setAccentColor(
-          accentColor
-        );
-
-        containers.push(currentContainer);
-
-        currentContainer =
-          new ContainerBuilder();
-
-        currentTextLength = 0;
-        classesInCurrentContainer = 0;
-      }
-
-      if (currentTextLength > 0) {
-        currentContainer.addSeparatorComponents(
-          (separator) =>
-            separator.setSpacing(
-              SeparatorSpacingSize.Large
-            )
-        );
-
-        currentTextLength += 2;
-      }
-
-      currentContainer.addTextDisplayComponents(
-        new TextDisplayBuilder().setContent(chunk)
-      );
-
-      currentTextLength += chunk.length;
-    }
+    state = processSideRow(state, row, containers, accentColor);
   }
 
-  if (classesInCurrentContainer > 0) {
-    currentContainer.setAccentColor(accentColor);
-    containers.push(currentContainer);
+  if (state.classes > 0) {
+    flushSideContainer(state, containers, accentColor);
   }
 
   return containers;
@@ -435,47 +384,28 @@ function buildSideContainers(rows, side) {
 async function buildKeepOrScrapContainers(client) {
   const rows = await getKeepOrScrapData(client);
 
-  const introRow = rows.find(
-    (row) => Number(row?.tierid) === 1
-  );
+  const introRow = rows.find((row) => Number(row?.tierid) === 1);
 
-  const faqRows = rows.filter(
-    (row) => String(row?.faq || "").trim()
-  );
+  const faqRows = rows.filter((row) => String(row?.faq || "").trim());
 
   const classRows = rows.filter(
-    (row) =>
-      Number(row?.tierid) !== 1 &&
-      !String(row?.faq || "").trim()
+    (row) => Number(row?.tierid) !== 1 && !String(row?.faq || "").trim(),
   );
 
-  const introContainers =
-    await buildIntroContainers(
-      client,
-      introRow
-    );
+  const introContainers = await buildIntroContainers(client, introRow);
 
-  const faqContainers =
-    buildFaqContainers(faqRows);
+  const faqContainers = buildFaqContainers(faqRows);
 
-  const plantContainers =
-    buildSideContainers(
-      classRows,
-      "plant"
-    );
+  const plantContainers = buildSideContainers(classRows, "plant");
 
-  const zombieContainers =
-    buildSideContainers(
-      classRows,
-      "zombie"
-    );
+  const zombieContainers = buildSideContainers(classRows, "zombie");
 
   console.log(
     `Keep or Scrap generated:
  Intro: ${introContainers.length} container(s)
  FAQ: ${faqContainers.length} container(s)
  Plants: ${plantContainers.length} container(s)
- Zombies: ${zombieContainers.length} container(s)`
+ Zombies: ${zombieContainers.length} container(s)`,
   );
 
   return {
@@ -484,17 +414,13 @@ async function buildKeepOrScrapContainers(client) {
     plantContainers,
     zombieContainers,
 
-    introContainer:
-      introContainers[0] || null,
+    introContainer: introContainers[0] || null,
 
-    faqContainer:
-      faqContainers[0] || null,
+    faqContainer: faqContainers[0] || null,
 
-    plantContainer:
-      plantContainers[0] || null,
+    plantContainer: plantContainers[0] || null,
 
-    zombieContainer:
-      zombieContainers[0] || null,
+    zombieContainer: zombieContainers[0] || null,
   };
 }
 
@@ -524,14 +450,16 @@ module.exports = {
       ...zombieContainers,
     ];
 
-    for (const container of allContainers) {
-      await message.channel.send({
-        components: [container],
-        flags: MessageFlags.IsComponentsV2,
-        allowedMentions: {
-          parse: [],
-        },
-      });
-    }
+    await Promise.all(
+      allContainers.map((container) =>
+        message.channel.send({
+          components: [container],
+          flags: MessageFlags.IsComponentsV2,
+          allowedMentions: {
+            parse: [],
+          },
+        }),
+      ),
+    );
   },
 };

@@ -77,15 +77,17 @@ async function collectDecksWithCard(db, cardNames) {
 
   const matchedDecks = new Map();
 
-  for (const cardName of requestedCards) {
-    const cardKey = normalizeCardName(cardName);
+  const cardRows = await Promise.all(
+    requestedCards.map((cardName) =>
+      getDeckRowsForCard(
+        db,
+        cardName.toString().trim(),
+        normalizeCardName(cardName),
+      ),
+    ),
+  );
 
-    const rows = await getDeckRowsForCard(
-      db,
-      cardName.toString().trim(),
-      cardKey,
-    );
-
+  for (const rows of cardRows) {
     for (const row of rows) {
       const key = row.deckID ?? row.name ?? JSON.stringify(row);
 
@@ -102,7 +104,7 @@ async function collectDecksWithCard(db, cardNames) {
   return [...matchedDecks.values()]
     .filter(({ matchCount }) => matchCount >= requestedCards.length)
     .map(({ row }) => buildDeckSummary(row))
-    .sort((a, b) =>
+    .toSorted((a, b) =>
       a.name.localeCompare(b.name, undefined, {
         sensitivity: "base",
       }),

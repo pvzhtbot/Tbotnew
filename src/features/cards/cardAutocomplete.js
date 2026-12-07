@@ -82,11 +82,11 @@ async function getCardAutocompleteResults(db, focusedValue) {
       ]
     : nameEntries;
 
-  const sorted = entries.sort((a, b) =>
-    a.label.localeCompare(b.label, undefined, {
-      sensitivity: "base",
-    }),
-  );
+ const sorted = entries.toSorted((a, b) =>
+  a.label.localeCompare(b.label, undefined, {
+    sensitivity: "base",
+  }),
+);
 
   const filtered = search
     ? sorted.filter((entry) => entry.key.startsWith(search)).slice(0, 25)

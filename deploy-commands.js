@@ -27,7 +27,7 @@ for (const folder of commandFolders) {
 // Construct and prepare an instance of the REST module
 const rest = new REST().setToken(token);
 
-(async () => {
+void (async () => {
 	try {
 		console.log(`Started refreshing ${commands.length} application (/) commands.`);
 

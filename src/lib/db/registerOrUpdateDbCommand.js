@@ -354,20 +354,22 @@ async function updateDeckbuilderCounts(db, creator, delta) {
   }
 
   try {
-    for (const name of deckbuilderNames) {
-      await db.query(
-        `
-        UPDATE web_deckbuilders
-        SET numb_of_decks =
-          GREATEST(
-            COALESCE(numb_of_decks, 0) + $1,
-            0
-          )
-        WHERE deckbuilder_name = $2
-        `,
-        [delta, name],
-      );
-    }
+    await Promise.all(
+      deckbuilderNames.map((name) =>
+        db.query(
+          `
+          UPDATE web_deckbuilders
+          SET numb_of_decks =
+            GREATEST(
+              COALESCE(numb_of_decks, 0) + $1,
+              0
+            )
+          WHERE deckbuilder_name = $2
+          `,
+          [delta, name],
+        ),
+      ),
+    );
   } catch (error) {
     console.error("Error updating deckbuilder counts:", error);
   }
