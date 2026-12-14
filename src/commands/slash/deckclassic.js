@@ -81,6 +81,8 @@ module.exports = {
               "6. No Decks made in PvZHeroes Mods or deckbuilding websites. All Decks entered must be made in the original pvzh game. PVZH Modded decks or decks made on a deckbuilder website usually get deleted by Tbone if they are uploaded onto the site in general anyways.",
               "",
               "7. User Uploaded decks that have been accepted into Tbot's offical DB can not be selected. If one of these decks are selected a reroll for a new deck will occur.",
+              "",
+              "8. Deck that won last months deck classic can not be reselected (Wildtron)"
             ].join("\n"),
           ),
         )
@@ -135,7 +137,7 @@ module.exports = {
             [
               "## When is the tbot deck classic",
               "",
-              "The Tbot deck classic will be on <t:1797256800:R>. It will be streamed on both Twitch and Youtube at this time, make sure to follow or subscribe to the channels if you haven't already!",
+              "The Tbot deck classic will be on <t:1799937000:R>. It will be streamed on both Twitch and Youtube at this time, make sure to follow or subscribe to the channels if you haven't already!",
               "This means you will have three weeks to upload any decks that you may want to be selected to enter the tbot classic onto the website.",
               "",
               "Credit to <@710701184293535795>, and <@860621866183557170> for the related Tbot artwork.",
