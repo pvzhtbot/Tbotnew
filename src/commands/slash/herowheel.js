@@ -3,7 +3,7 @@ const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const heroes = {
   plantheroes: [
     "Green Shadow",
-    "Wallknkight",
+    "Wallknight",
     "Spudow",
     "Grass Knuckles",
     "Rose",
@@ -16,7 +16,7 @@ const heroes = {
   ],
   zombieheroes: [
     "Super Brainz",
-    "impfinity",
+    "Impfinity",
     "Electric Boogaloo",
     "Professor Brainstorm",
     "Zmech",
