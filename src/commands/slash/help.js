@@ -36,11 +36,6 @@ const WEBSITE_PAGES = [
     description: "View guidelines and requirements for submitting decks.",
   },
   {
-    name: "Tutorial",
-    path: "/tutorial",
-    description: "Learn how to use Tbot and its website features.",
-  },
-  {
     name: "Suggestions",
     path: "/suggestions",
     description: "Suggest new features and improvements for Tbot.",
@@ -68,7 +63,7 @@ const WEBSITE_PAGES = [
   {
     name: "Discord Servers",
     path: "/servers",
-    description: "Find PVZH Discord Servers.",
+    description: "Find PvZH Discord Servers.",
   },
   {
     name: "Tbot Profiles",
@@ -95,12 +90,25 @@ const STANDALONE_WEBSITE_PAGES = new Set([
   "Discord Servers",
   "Tbot Profiles"
 ]);
-
+const OWNER_ONLY_COMMANDS = new Set([
+  // Add owner-only command names here
+  "adddeckbuilder",
+  "setup-tbot-roles",
+  "edittbotroles",
+  "deletedeckbuilder",
+  "deletedeck",
+  "removestatus",
+  "addstatus",
+  "tbot-deck-classic",
+  "updateavatar"
+]);
 function categorizeCommands(slashCommands) {
   const heroDecks = [];
   const others = [];
 
   for (const c of slashCommands) {
+    if (OWNER_ONLY_COMMANDS.has(c.name)) continue;
+
     const mention = c.id
       ? `</${c.name}:${c.id}>`
       : `/${c.name}`;
@@ -124,8 +132,8 @@ function categorizeCommands(slashCommands) {
       heroDecks.push(`- ${mention} — ${c.description}`);
     } else {
       others.push(
-        `**${mention}**${websiteLink}\n${c.description}`
-      );
+  `- **${mention}**${websiteLink}\n${c.description}`
+);
     }
   }
 
@@ -169,80 +177,81 @@ function buildWebsiteFields() {
 module.exports = {
   data: new SlashCommandBuilder()
     .setName("help")
-    .setDescription("View help categories for Tbot"),
+    .setDescription("View help commands for Tbot"),
 
-  async execute(interaction) {
-    await interaction.deferReply();
+ async execute(interaction) {
+  await interaction.deferReply();
 
-    try {
-      const fetched =
-        await interaction.client.application.commands.fetch();
+  try {
+    const fetched =
+      await interaction.client.application.commands.fetch();
 
-      const slashCommands = Array.from(fetched.values())
-        .map(cmd => ({
-          id: cmd?.id,
-          name: cmd?.name,
-          description:
-            cmd?.description || "No description provided.",
-        }))
-        .filter(cmd => cmd.name)
-        .sort((a, b) => a.name.localeCompare(b.name));
+    const slashCommands = Array.from(fetched.values())
+      .map(cmd => ({
+        id: cmd?.id,
+        name: cmd?.name,
+        description:
+          cmd?.description || "No description provided.",
+      }))
+      .filter(cmd => cmd.name)
+      .sort((a, b) => a.name.localeCompare(b.name));
 
-      const { heroDecks, others } =
-        categorizeCommands(slashCommands);
+    const { heroDecks, others } =
+      categorizeCommands(slashCommands);
 
-      const embed = new EmbedBuilder()
-        .setColor("Random")
-        .setTitle("Tbot Help")
-        .setThumbnail(interaction.client.user.displayAvatarURL())
-        .setDescription(
-          `Explore Tbot's Discord commands and website features.\n\n` +
-          `**Website:** [pvzhtbot.com](${WEBSITE_URL})`
-        );
+    const embed = new EmbedBuilder()
+      .setColor("Random")
+      .setTitle("Tbot Help")
+      .setThumbnail(interaction.client.user.displayAvatarURL())
+      .setDescription(
+        `Explore Tbot's Discord commands and website features.\n\n` +
+        `**Website:** [pvzhtbot.com](${WEBSITE_URL})`
+      );
 
-      buildFields(others).forEach((value, i) => {
-        embed.addFields({
-          name:
-            i === 0
-              ? "Slash Commands"
-              : "Slash Commands (cont.)",
-          value,
-        });
+    buildFields(others).forEach((value, i) => {
+      embed.addFields({
+        name:
+          i === 0
+            ? "Slash Commands"
+            : "Slash Commands (cont.)",
+        value,
       });
+    });
 
-      buildFields(heroDecks).forEach((value, i) => {
-        embed.addFields({
-          name:
-            i === 0
-              ? "Hero Decks"
-              : "Hero Decks (cont.)",
-          value,
-        });
+    buildFields(heroDecks).forEach((value, i) => {
+      embed.addFields({
+        name:
+          i === 0
+            ? "Hero Decks"
+            : "Hero Decks (cont.)",
+        value,
       });
-       buildFields(buildWebsiteFields()).forEach((value, i) => {
-        embed.addFields({
-          name:
-            i === 0
-              ? "Website Resources"
-              : "Website Resources (cont.)",
-          value,
-        });
-      });
+    });
 
-      embed.setFooter({
-        text: `Total Slash Commands: ${slashCommands.length}`,
+    buildFields(buildWebsiteFields()).forEach((value, i) => {
+      embed.addFields({
+        name:
+          i === 0
+            ? "Website Resources"
+            : "Website Resources (cont.)",
+        value,
       });
+    });
 
-      return interaction.editReply({
-        embeds: [embed],
-      });
-    } catch (error) {
-      console.error("Help command error:", error);
+    embed.setFooter({
+      text: `Total Slash Commands: ${slashCommands.length}`,
+    });
 
-      return interaction.editReply({
-        content: "An error occurred while loading the help command.",
-        embeds: [],
-      });
-    }
-  },
+    return interaction.editReply({
+      embeds: [embed],
+    });
+  } catch (error) {
+    console.error("Help command error:", error);
+
+    return interaction.editReply({
+      content: "An error occurred while loading the help command.",
+      embeds: [],
+    });
+  }
+},
 };
